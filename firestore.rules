@@ -1,0 +1,262 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email == 'aditcapy@gmail.com' &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidThreat(level) {
+      return level in ['GREEN', 'YELLOW', 'RED'];
+    }
+
+    function isValidClientSite(data) {
+      return data.keys().hasAll([
+        'siteName', 'clientName', 'municipality', 'postalCode',
+        'lat', 'lng', 'threatLevel', 'activeDirective', 'slrBaseline',
+        'tempC', 'dewPointC', 'windKmh', 'windGustKmh', 'precipType',
+        'precipRateMmHr', 'snowAccum24hCm', 'iceAccum24hMm',
+        'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'siteName', 'clientName', 'municipality', 'postalCode', 'address',
+        'lat', 'lng', 'elevationM', 'threatLevel', 'activeDirective', 'surfaceType',
+        'slrBaseline', 'tempC', 'dewPointC', 'windKmh', 'windGustKmh', 'precipType',
+        'precipRateMmHr', 'snowAccum24hCm', 'iceAccum24hMm', 'hourlyForecast',
+        'updatedBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.siteName is string && data.siteName.size() >= 2 && data.siteName.size() <= 100 &&
+      data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100 &&
+      data.municipality is string && data.municipality.size() >= 2 && data.municipality.size() <= 80 &&
+      data.postalCode is string && data.postalCode.size() >= 3 && data.postalCode.size() <= 12 && data.postalCode.matches('^[A-Za-z0-9\\s\\-]+$') &&
+      (!('address' in data) || (data.address is string && data.address.size() <= 160)) &&
+      data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+      data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+      (!('elevationM' in data) || (data.elevationM is number && data.elevationM >= -100 && data.elevationM <= 4000)) &&
+      isValidThreat(data.threatLevel) &&
+      data.activeDirective is string && data.activeDirective.size() <= 500 &&
+      (!('surfaceType' in data) || (data.surfaceType is string && data.surfaceType.size() <= 60)) &&
+      data.slrBaseline is number && data.slrBaseline >= 1 && data.slrBaseline <= 40 &&
+      data.tempC is number && data.tempC >= -60 && data.tempC <= 55 &&
+      data.dewPointC is number && data.dewPointC >= -65 && data.dewPointC <= 45 &&
+      data.windKmh is number && data.windKmh >= 0 && data.windKmh <= 250 &&
+      data.windGustKmh is number && data.windGustKmh >= 0 && data.windGustKmh <= 320 &&
+      data.precipType is string && data.precipType.size() <= 40 &&
+      data.precipRateMmHr is number && data.precipRateMmHr >= 0 && data.precipRateMmHr <= 200 &&
+      data.snowAccum24hCm is number && data.snowAccum24hCm >= 0 && data.snowAccum24hCm <= 250 &&
+      data.iceAccum24hMm is number && data.iceAccum24hMm >= 0 && data.iceAccum24hMm <= 150 &&
+      (!('hourlyForecast' in data) || (data.hourlyForecast is list && data.hourlyForecast.size() <= 96 && (data.hourlyForecast.size() == 0 || data.hourlyForecast[0] is map))) &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSiteLog(data, parentSiteId) {
+      return data.keys().hasAll([
+        'siteId', 'action', 'threatLevel', 'directiveText', 'operatorName', 'createdBy', 'createdAt'
+      ]) &&
+      data.keys().hasOnly([
+        'siteId', 'action', 'threatLevel', 'directiveText', 'complianceNote', 'operatorName', 'createdBy', 'createdAt'
+      ]) &&
+      data.siteId is string && isValidId(data.siteId) && data.siteId == parentSiteId &&
+      data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+      isValidThreat(data.threatLevel) &&
+      data.directiveText is string && data.directiveText.size() >= 2 && data.directiveText.size() <= 600 &&
+      (!('complianceNote' in data) || (data.complianceNote is string && data.complianceNote.size() <= 400)) &&
+      data.operatorName is string && data.operatorName.size() >= 2 && data.operatorName.size() <= 80 &&
+      data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128 &&
+      data.createdAt is timestamp;
+    }
+
+    function isValidStormWatch(data) {
+      return data.keys().hasAll([
+        'stormName', 'stormCode', 'dateWindow', 'peakImpactTime',
+        'confidence', 'expectedTrack', 'affectedRegions', 'status',
+        'threatLevel', 'createdBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'stormName', 'stormCode', 'dateWindow', 'peakImpactTime',
+        'confidence', 'expectedTrack', 'affectedRegions', 'status',
+        'threatLevel', 'createdBy', 'createdAt', 'updatedAt'
+      ]) &&
+      data.stormName is string && data.stormName.size() >= 2 && data.stormName.size() <= 100 &&
+      data.stormCode is string && data.stormCode.size() >= 2 && data.stormCode.size() <= 24 &&
+      data.dateWindow is string && data.dateWindow.size() >= 2 && data.dateWindow.size() <= 80 &&
+      data.peakImpactTime is string && data.peakImpactTime.size() >= 2 && data.peakImpactTime.size() <= 80 &&
+      data.confidence in ['Low', 'Medium', 'High'] &&
+      data.expectedTrack is string && data.expectedTrack.size() >= 2 && data.expectedTrack.size() <= 500 &&
+      data.affectedRegions is string && data.affectedRegions.size() >= 2 && data.affectedRegions.size() <= 300 &&
+      data.status in ['Monitoring', 'Watch', 'Advisory', 'Active', 'Archived'] &&
+      isValidThreat(data.threatLevel) &&
+      data.createdBy is string && data.createdBy == request.auth.uid && data.createdBy.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidTeleconnectionItem(data, codeParam) {
+      return data.keys().hasAll([
+        'code', 'name', 'observedValue', 'observedStatus', 'phase', 'confidence',
+        'impactNote', 'isManualOverride', 'feedSource', 'lastSyncedAt', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'code', 'name', 'observedValue', 'observedStatus', 'phase', 'confidence',
+        'impactNote', 'customCommentary', 'isManualOverride', 'feedSource', 'lastSyncedAt', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.code is string && data.code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'] && data.code == codeParam &&
+      data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+      data.observedValue is number && data.observedValue >= -10 && data.observedValue <= 10 &&
+      data.observedStatus is string && data.observedStatus.size() <= 80 &&
+      data.phase in [
+        'Strongly Negative', 'Negative', 'Slightly Negative',
+        'Neutral', 'Slightly Positive', 'Positive', 'Strongly Positive'
+      ] &&
+      data.confidence in ['Low', 'Medium', 'High'] &&
+      data.impactNote is string && data.impactNote.size() <= 600 &&
+      (!('customCommentary' in data) || (data.customCommentary is string && data.customCommentary.size() <= 600)) &&
+      data.isManualOverride is bool &&
+      data.feedSource is string && data.feedSource.size() <= 120 &&
+      data.lastSyncedAt is string && data.lastSyncedAt.size() <= 60 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOutlookState(data) {
+      return data.keys().hasAll([
+        'pvState', 'pvCouplingNote', 'pvIsManualOverride', 'pvLastSyncedAt', 'pvZonalWindSeries',
+        'mjoPhase', 'mjoAmplitude', 'mjoTrajectory', 'mjoPatternNote', 'mjoIsManualOverride', 'mjoLastSyncedAt',
+        'feedNotes', 'lastGlobalSyncAt', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'pvState', 'pvCouplingNote', 'pvIsManualOverride', 'pvLastSyncedAt', 'pvZonalWindSeries',
+        'mjoPhase', 'mjoAmplitude', 'mjoTrajectory', 'mjoPatternNote', 'mjoIsManualOverride', 'mjoLastSyncedAt',
+        'feedNotes', 'lastGlobalSyncAt', 'updatedBy', 'updatedAt'
+      ]) &&
+      data.pvState in ['Normal', 'Stretched', 'Displaced', 'Split', 'SSW Watch'] &&
+      data.pvCouplingNote is string && data.pvCouplingNote.size() <= 600 &&
+      data.pvIsManualOverride is bool &&
+      data.pvLastSyncedAt is string && data.pvLastSyncedAt.size() <= 60 &&
+      data.pvZonalWindSeries is list && data.pvZonalWindSeries.size() <= 45 && (data.pvZonalWindSeries.size() == 0 || data.pvZonalWindSeries[0] is map) &&
+      data.mjoPhase is number && data.mjoPhase >= 0 && data.mjoPhase <= 8 &&
+      data.mjoAmplitude is number && data.mjoAmplitude >= 0 && data.mjoAmplitude <= 6 &&
+      data.mjoTrajectory is string && data.mjoTrajectory.size() <= 240 &&
+      data.mjoPatternNote is string && data.mjoPatternNote.size() <= 600 &&
+      data.mjoIsManualOverride is bool &&
+      data.mjoLastSyncedAt is string && data.mjoLastSyncedAt.size() <= 60 &&
+      data.feedNotes is string && data.feedNotes.size() <= 1200 &&
+      data.lastGlobalSyncAt is string && data.lastGlobalSyncAt.size() <= 60 &&
+      data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128 &&
+      data.updatedAt is timestamp;
+    }
+
+    // Health check document for SDK connectivity verification
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Commercial client sites (public operational read, admin-only write)
+    match /sites/{siteId} {
+      allow get: if isValidId(siteId);
+      allow list: if isValidThreat(resource.data.threatLevel);
+      allow create: if isAdmin() && isValidId(siteId) && isValidClientSite(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(siteId) && isValidClientSite(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'siteName', 'clientName', 'municipality', 'postalCode', 'address',
+          'lat', 'lng', 'elevationM', 'threatLevel', 'activeDirective', 'surfaceType',
+          'slrBaseline', 'tempC', 'dewPointC', 'windKmh', 'windGustKmh', 'precipType',
+          'precipRateMmHr', 'snowAccum24hCm', 'iceAccum24hMm', 'hourlyForecast',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(siteId);
+
+      // Per-site operational directives and compliance logs
+      match /logs/{logId} {
+        allow get: if isValidId(siteId) && isValidId(logId);
+        allow list: if resource.data.siteId == siteId;
+        allow create: if isAdmin() && isValidId(siteId) && isValidId(logId) &&
+          isValidSiteLog(incoming(), siteId) &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/sites/$(siteId));
+        allow delete: if isAdmin() && isValidId(siteId) && isValidId(logId);
+      }
+    }
+
+    // Long-range Storms to Watch tracker
+    match /storms/{stormId} {
+      allow get: if isValidId(stormId);
+      allow list: if isValidThreat(resource.data.threatLevel);
+      allow create: if isAdmin() && isValidId(stormId) && isValidStormWatch(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(stormId) && isValidStormWatch(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'stormName', 'stormCode', 'dateWindow', 'peakImpactTime',
+          'confidence', 'expectedTrack', 'affectedRegions', 'status',
+          'threatLevel', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(stormId);
+    }
+
+    // Teleconnections (AO, EPO, WPO, NAO, PNA, EAMT)
+    match /teleconnections/{code} {
+      allow get: if code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'];
+      allow list: if resource.data.code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'];
+      allow create: if isAdmin() && code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'] &&
+        isValidTeleconnectionItem(incoming(), code) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'] &&
+        isValidTeleconnectionItem(incoming(), code) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'observedValue', 'observedStatus', 'phase', 'confidence',
+          'impactNote', 'customCommentary', 'isManualOverride', 'feedSource',
+          'lastSyncedAt', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && code in ['AO', 'EPO', 'WPO', 'NAO', 'PNA', 'EAMT'];
+    }
+
+    // Polar Vortex, MJO & Global Sync State
+    match /outlookState/{stateId} {
+      allow get: if stateId == 'current';
+      allow list: if resource.data.pvState in ['Normal', 'Stretched', 'Displaced', 'Split', 'SSW Watch'];
+      allow create: if isAdmin() && stateId == 'current' &&
+        isValidOutlookState(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && stateId == 'current' &&
+        isValidOutlookState(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'pvState', 'pvCouplingNote', 'pvIsManualOverride', 'pvLastSyncedAt', 'pvZonalWindSeries',
+          'mjoPhase', 'mjoAmplitude', 'mjoTrajectory', 'mjoPatternNote', 'mjoIsManualOverride', 'mjoLastSyncedAt',
+          'feedNotes', 'lastGlobalSyncAt', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && stateId == 'current';
+    }
+  }
+}

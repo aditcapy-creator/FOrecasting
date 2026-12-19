@@ -1,0 +1,6 @@
+{
+  "summary": "Revised Pivotal Weather-style implementation plan: scheduled backend cycle ingestion via a 4-worker WASM J2K pool pre-renders every forecast hour into tiny, immutable, cycle-keyed paletted PNG raster frames (projected to Web Mercator via cached LUTs) served directly as static assets with immutable caching, predictable URLs for parallel frontend prefetching, pre-decoded ImageBitmap playback at 60 fps, and optional on-demand point inspection.",
+  "updatedAt": "2026-12-18T21:46:11.658254005Z",
+  "requestFeedback": true,
+  "userFacing": true
+}

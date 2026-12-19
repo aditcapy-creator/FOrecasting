@@ -1,0 +1,6 @@
+{
+  "summary":  "Implementation plan for expanding HRDPS & HRDPS-WEonG GRIB2 parameter support, accumulation window math, structured 4.1-4.3 availability audit registry, in-app Coverage Audit Modal, and non-blocking 'unavailable' status UX in FOT Meteorological Services.",
+  "updatedAt":  "2026-12-16T23:46:57.480369822Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

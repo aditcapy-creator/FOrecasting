@@ -1,0 +1,225 @@
+================================================================================
+PART 1: COPY-PASTE PROMPT FOR GOOGLE AI STUDIO
+================================================================================
+
+You are expanding HRDPS GRIB2 parameter support in our pure Node/npm + TypeScript codebase for **FOT Meteorological Services** (`@natlforecast`).
+
+STRICT GUARDRAILS:
+- Pure Node/npm stack only. Never add or call external OS binaries (`wgrib2`, `gdal`, `ffmpeg`, Python).
+- Do NOT implement Cobb SLR or `SNOW [COBB]` (strictly omitted).
+- Mark any pressure level, isentropic level, or raw GRIB2 variable not present on continental HRDPS 2.5 km (`MSC_HRDPS_*` / `MSC_HRDPS-WEonG_*`) as explicitly `'unavailable'` for that timestep/level rather than fabricating or extrapolating fake raw GRIB2 values.
+- Keep existing working HRDPS GRIB2 parsing, two-tier caching (`twoTierCache.ts`), unified timeline scrubbing, and map rendering intact.
+
+Read EVERY SINGLE item in Part 2 (`4.1`, `4.2`, and `4.3`) below and execute in order:
+
+STEP 1 — FULL AVAILABILITY AUDIT TABLE:
+Go through every item in Sections `4.1`, `4.2`, and `4.3` and classify each one into:
+  (A) `HRDPS_RAW` / `WEONG_RAW`: Directly available on ECCC MSC HRDPS (`MSC_HRDPS_*`) or HRDPS-WEonG (`MSC_HRDPS-WEonG_*`) continental 2.5 km (`https://dd.weather.gc.ca/today/model_hrdps/continental/2.5km/{HH}/{hhh}/`). Specify exact stream (`HRDPS` or `WEonG`), variable/level naming conventions, accumulation/window rules, and valid forecast hour caveats.
+  (B) `DERIVED_OR_ENGINE`: Computable from existing HRDPS/WEonG fields or downstream physics/diagnostics modules (e.g., period accumulations $A(t_1, t_2) = P(t_2) - P(t_1)$ or bucket sums, Kuchera/10:1 SLR, Bourgouin 20 m warm-layer p-type, 0.01° Copernicus GLO-90 lapse-rate downscaling, lake-effect band diagnostics, QG/lapse/stability diagnostics).
+  (C) `EXTERNAL_OR_UNAVAILABLE_ON_HRDPS`: Belongs to another model family (e.g., HRRR/ECMWF/GFS/NBM/ERA5), radar/satellite/lightning/teleconnection feed, or a level/product not natively published on continental HRDPS 2.5 km—flag as `'unavailable'` when queried as a native HRDPS GRIB2 field unless backed by its proper adapter/derived engine.
+
+STEP 2 — REGISTRY & GRIB2 ADAPTER EXPANSION:
+- Add all verified `HRDPS_RAW` and `WEONG_RAW` parameters (plus `DERIVED_OR_ENGINE` entries hooked to HRDPS inputs) into a structured parameter registry (`shared/types/hrdpsParameters.ts` or your existing registry file).
+- Update the HRDPS GRIB2 adapter to resolve both `MSC_HRDPS_*` and `MSC_HRDPS-WEonG_*` filenames, handle cumulative vs. bucket accumulation windows ($A(t_1, t_2) = P(t_2) - P(t_1)$ or interval sum), normalize grids into `GridField2D` with `provenance`, and return `'unavailable'` cleanly on missing hours/levels/products.
+- Wire the new parameters into the parameter selector, state store, and unit/display system without regressing existing functionality.
+
+================================================================================
+PART 2: FULL SPECIFICATION LIST TO AUDIT (SECTIONS 4.1, 4.2, 4.3)
+================================================================================
+
+--- 4.1 PRECIPITATION, RADAR/P-TYPE, SNOW & WINTER WEATHER ---
+
+4.1.1 QPF & Convective Precip:
+- 1 Week Precipitation
+- Precipitation across accumulation windows: 3h, 6h, 12h, 24h, 48h, 120h, 240h, and Total
+- Convective Precipitation across accumulation windows: 3h, 6h, 12h, 24h, 48h, 120h, 240h, and Total
+- Period accumulation math: A(t_1, t_2) = P(t_2) - P(t_1) for cumulative model fields, or sum interval buckets across [t_1, t_2] with per-model bucket reset verification
+- Warm Cloud Depth
+- PWAT (Precipitable Water)
+- PWAT Anomaly
+
+4.1.2 Rain, Freezing Rain, Sleet & Snow Depth:
+- RAIN across windows: 3h, 6h, 12h, 24h, 48h, Total
+- FREEZING RAIN [FRAM] across windows: 3h, 6h, 12h, 24h, 48h, Total
+- FREEZING RAIN [QPF] across windows: 3h, 6h, 12h, 24h, 48h, Total
+- SLEET across windows: 3h, 6h, 12h, 24h, 48h, Total
+- SNOW DEPTH
+- Snow Depth Change across windows: 3h, 6h, 12h, 24h, 48h
+- Snowfall Total [Depth Change]
+
+4.1.3 Snowfall & Snow Anomalies (Cobb SLR and SNOW [COBB] strictly omitted):
+- SNOW [KUCHERA] across windows: 3h, 6h, 12h, 24h, 48h, Total (temperature/moisture-profile-dependent SLR from vertical profile layers when present, or model-published Kuchera fields)
+- SNOW [10:1] across windows: 3h, 6h, 12h, 24h, 48h, Total (fixed 10:1 SLR applied to liquid-equivalent snow precipitation)
+- Snow Anomaly Suite ranges:
+  * Short/medium: 3h–48h, 1d, 3d, 5d, 7d, 10d, 14d, 16d
+  * Subseasonal/extended: Days 1–5 through Days 40–46, Weeks 1–2 through Weeks 5–6, 30d, 60d, 90d
+  * Seasonal/monthly: Lead Month 1–6+, target months, seasons (DJF, JFM, FMA, NDJ, SON, etc.)
+  * Historical/reanalysis windows
+- Snow Anomaly Suite metrics & modes:
+  * Snowfall anomaly (Kuchera, 10:1, model-native)
+  * Snow depth anomaly & snow depth change anomaly
+  * SWE anomaly
+  * SLR anomaly
+  * Single-model deterministic / ensemble mean
+  * Multi-model ensemble (MME) mean
+  * Individual ensemble members
+  * Clustered scenarios (Scenario A–E with member counts & % share)
+  * Exceedance probabilities
+  * Run-to-run anomaly shifts
+  * Standardized & percentage anomalies vs. configurable climatology/hindcast baselines (1991–2020, 1981–2010, 1990–2019, etc.)
+  * Output units: cm, mm, and in
+
+4.1.4 Radar & Precipitation Type:
+- Reflectivity (Composite, 1km, 4km)
+- Composite Reflectivity
+- 0-3 km UH Tracks (Updraft Helicity)
+- Categorical Precipitation Type
+- P-type composite reflectivity: Rain, Snow, Ice Pellets, Freezing Rain, Precipitation Type
+
+4.1.5 Freezing Levels, Banding, DGZ, Snow Squall, Lake Effect & Temp Layers:
+- 0°C Isotherms: 2m, 925 mb, 850 mb, 700 mb (sharp 0°C transition break)
+- Highest Freezing Level
+- Max Wet-Bulb 2–9 kft AGL (sharp 0°C transition break)
+- Min Wet-Bulb 0–1 km AGL (sharp 0°C transition break)
+- Equivalent Potential Vorticity (EPV) on layers: 900–850, 850–800, 850–700, 800–750, 700–500, 600–550 mb
+- Saturated Equivalent Potential Vorticity (SEPV) on layers: 900–850, 850–800, 850–700, 800–750, 700–500, 600–550 mb
+- Dendritic Growth Zone (-12°C to -18°C / -20°C layer) metrics: RH, RH (Ice), Omega, OPRH, Depth
+- Snow-squall diagnostics: Theta-E Lapse Rate (0–1 km, 0–2 km), 0–2 km Lapse Rate, 0–2 km Mean RH, 0–2 km Mean Wind, 500m AGL Wind, Snow Squall Parameter
+- Lake-effect thermal instability: (2m Temp – Upper-Air Temp) and (Lake/Sea Temp – Upper-Air Temp) at 850 mb and 700 mb
+- Temperature-layer (-3 to -10 °C, -10 to -20 °C, -10 to -30 °C, -20 to -30 °C) metrics: Omega, RH, RH (Ice)
+
+4.1.6 High-Resolution Southern Ontario Downscaling, Bourgouin Warm-Layer P-Type & Physics-Constrained Lake-Effect Engine:
+- 0.01° (~1.1 km x 0.8 km) Terrain-Corrected Southern Ontario Grid (1800 px overlay width) using Copernicus GLO-90 elevation (averaged to 0.01°), 2m-to-925 hPa lapse rate clamped to [-3, 9.8] °C/km (6.5 °C/km fallback), and 2 °C/km dewpoint lapse rate clamped <= T; re-evaluating surface p-type and dashed 0°C line over Oak Ridges Moraine, Niagara Escarpment, and Dundalk Highlands
+- Full-Column Bourgouin (2000) Warm-Layer P-Type: 20 m vertical temperature profile from GLO-90 surface through 925, 850, and 700 hPa (dropping subterranean levels), surface melting area (<156 °C·m snow, 156–367 °C·m mix, >367 °C·m rain), elevated warm-nose melting area (>55 °C·m) with sub-freezing refreezing/contact-freezing check, upstream cloud-top ice nucleation check (850 hPa T <= -5 to -7 °C), 3x3 majority filter, ~7 km mix/rain boundary blend, and Snow (blue 1–10), Mix (purple 1–10), and Rain (green 1–10) scales
+- Physics-Constrained Great Lakes / Maritime Lake-Effect & Squall Band Engine: Superior, Michigan, Huron, Georgian Bay, Erie, Ontario, and Newfoundland coastal waters using lake/SST temperature, lake-to-850 hPa delta-T sigmoid (>=10 °C hard gate, >=13 °C inflection), convective mixing depth & capping inversion check (no cap < ~1000 m), 850/700 hPa RH (>=55% gate), 850 hPa wind (3–30 m/s gate, 6–25 m/s optimal), 850–700 hPa directional shear (<=60° gate), 500 hPa trough curvature (height Laplacian), 850 hPa cyclonic vorticity, cold advection, ENE wrap-around flow, 2.5 km upwind tracing along 925–850 hPa steering winds over Natural Earth 1:10m shorelines, sampling every 12–17 km over snowbelts, band-organization multipliers (925–850 hPa alignment, ±3 h steering persistence, shore-crossing convergence, long-fetch upwind heating weighting with >=35% off-axis retention and ~90 km inland e-folding decay)
+
+--- 4.2 SURFACE, BOUNDARY LAYER, UPPER-AIR, ISENTROPIC & ANOMALIES ---
+
+4.2.1 Surface & Boundary Layer Fields:
+- 2m Temperature
+- 2m Apparent Temperature
+- 2m Temperature Change: 3h, 6h, 12h, 24h
+- 2m Temperature Max/Min: 6h, 12h, 24h
+- Lowest 30mb Mean Temperature
+- Wet Bulb Globe Temperature (WBGT)
+- 10m Wind
+- 10m Wind Gusts
+- 100m Wind Speed
+- Accumulated 10m Wind Gusts
+- Lowest 30mb Mean Wind
+- MSLP (Mean Sea Level Pressure)
+- MSLP Change: 3h, 6h, 12h
+- Run Minimum Mean Sea Level Pressure
+- 2m Dewpoint
+- 2m Dewpoint Depression
+- 2m Theta-E
+- 2m Theta-E Advection
+- 2m Wet Bulb Temperature
+- 2m Relative Humidity
+- 2m Relative Humidity (Ice)
+- Lowest 30mb Mean Dewpoint / RH
+- Lowest 100 hPa Mean Mixing Ratio
+- Surface Mixing Ratio
+- Surface Temperature Advection
+- Near-Surface & Subsurface Soil Moisture
+- Visibility
+- Bulk Richardson Number (0–500 m, 0–1 km)
+- Planetary Boundary Layer (PBL) Height
+- Surface Latent Heat Flux
+- Surface Sensible Heat Flux
+- Moisture Convergence
+- Sfc Frontogenesis
+- Surface Divergence
+- Downward Longwave Radiation (Surface)
+- Upward Longwave Radiation (Surface)
+- Downward Shortwave Radiation (Surface)
+- Upward Shortwave Radiation (Surface)
+- Outgoing Longwave Radiation (TOA)
+- Outgoing Shortwave Radiation (TOA)
+- Simulated IR-Brightness Temperature
+- Cloud Cover: Total, High, Middle, Low, Levels
+
+4.2.2 Upper-Air, Dynamics, Layer Means, Tropopause, Isentropes & Anomalies:
+- Pressure-level heights: 925, 850, 700, 400, 250, 200, 50, 10 mb
+- 12 Hour 500mb Height Tendency
+- Temperatures across levels: 400–10 mb
+- Wind speeds across levels: 1000–10 mb
+- Combined height / temp / wind overlays
+- RH across levels: 1000–100 mb
+- Dewpoint across levels: 925–150 mb
+- Dewpoint depression & condensation pressure deficit (CPD): 850, 700, 500 mb
+- Moisture transport slabs / levels
+- Integrated Water Vapor Transport (IVT)
+- Absolute vorticity: 850, 700, 500, 200 mb
+- Relative vorticity: 850–200 mb
+- Omega: Near-Surface, 1000–100 mb, 700 mb QG
+- Vertical velocity: 925–150 mb
+- Temperature advection
+- Frontogenesis
+- Divergence
+- Q-divergence
+- Okubo-Weiss parameter
+- 400–700mb DPVA (Differential Positive Vorticity Advection)
+- Q-vectors
+- Wind shear
+- Theta-E
+- Layer means: Mean Omega, Mean RH, Mean Mixing Ratio, Mean Theta-E, Mean Height, Mean Wind
+- Thicknesses: 1000–850 mb, 1000–500 mb, 850–700 mb
+- Layer PV (Potential Vorticity)
+- Ageostrophic and irrotational wind: 850, 500, 300, 250, 200 mb
+- Dynamic tropopause (1.5 PVU and 2 PVU): height, pressure, theta, wind, Coupling Index
+- Isentropic levels (280K–330K): pressure, wind speed, RH, CPD, pressure advection, PV, Montgomery streamfunction
+- Anomalies:
+  * 2m Temp Anomaly: 1d, 5d, 7d, 10d
+  * Temp Anomaly: 2m, 850–10 mb
+  * Height Anomaly: 850–10 mb
+  * MSLP Anomaly
+  * Wind Speed Anomaly: 100, 50, 10 mb
+  * Precipitation Anomaly: 5d, 7d, 10d, 16d
+  * 700–500mb Lapse Rate Anomaly
+  * Hot, Dry, Windy Index Anomaly
+  * Snow Anomaly Suite (from 4.1.3)
+- Explicit unavailable rule: mark any pressure/isentropic level absent from a model's native grid as unavailable rather than extrapolating synthetic levels.
+
+--- 4.3 SEVERE CONVECTIVE, DIAGNOSTICS, TRENDS, RADAR, SATELLITE & PROFILES ---
+
+4.3.1 Severe Convective Suite:
+- Parcel & instability: SBCAPE, MLCAPE, MUCAPE, DCAPE, 3CAPE, 0–3 km AGL CAPE, 0–3 km MLCAPE/MUCAPE, Entraining CAPE, MU CAPE in Hail Growth Zone, CIN variants, Lid Strength Index, lapse rates (0–1, 0–3, 2–5, 3–6 km, 1000–850, 700–500 mb, Min 0–2 km), 0–3 km AGL CAPE > 500, Lifted Index variants, Showalter Index, LCL / LFC / EL heights
+- Shear & storm motion: Bulk Shear (0–500 m, 0–1, 0–3, 0–6, 0–8 km, 1–1.5, 1.5–2 km, Sfc–925/850/700/500 mb, Effective, custom EL-layer), SRH (1km, 3km, Effective), storm-relative wind, 0–6km Mean Wind, Bunkers Left/Right, Elevated Bunkers Left/Right, Corfidi MCS Downshear/Upshear, Native Storm Motion, Hodograph
+- Composites: EHI (1km, 3km), Supercell Composite, STP (standard, effective, fixed), 0–3km Max Theta-E Difference, Bulk Richardson Number, Craven-Brooks Significant Severe, Derecho Composite Parameter, MCS Maintenance Probability, SHERBE, SHERBS3, Large Hail Parameter, Significant Hail Parameter
+- Explicit CAM fields: Reflectivity, UH > 75, Updraft Helicity (0–3 km run max, 2–5 km 1h/3h/run max/hourly, 0–2 km)
+- Combination plots & profiles: SBCAPE, 500–850–Sfc Crossover, SBCAPE + Hodographs, Skew-T launch hooks
+- Calibrated Severe Thunderstorm Indices & Quiet-Day Environment Ceilings:
+  * Logistic ERA5-calibrated Severe Thunderstorm Probability Index (1–10 scale mapped to SPC/report probability within 100 km using supercell composite proxy, CAPE, 0–6 km shear, 850–700 hPa lapse rate, PWAT, and 6h 500 hPa height tendency)
+  * Quiet-day environment ceiling C = 10 * f(CAPE) * f(shear) * f(profile)
+  * Marginal-environment taper D (fading temperature/dewpoint/lapse-rate dampers as CAPE rises from 1000 to 2500 J/kg)
+
+4.3.2 QG Forcing, Run-to-Run Model Trends & Heat Flux Maps:
+- QG Omega (Q-Vectors, total RHS)
+- QG Omega (Traditional: Total RHS, Term A, Term B)
+- QG Omega (Sutcliffe-Trenberth: Total RHS, Term A)
+- Run-to-run model trend maps: 500-hPa Height, 850-hPa Height, 850-hPa Temperature, 850-hPa Wind, MSLP, 2m Temperature, 2m Dewpoint
+- Stratospheric heat flux maps: 100-hPa Heat Flux, 50-hPa Heat Flux, 10-hPa Heat Flux
+
+4.3.3 Radar & Satellite Products:
+- Radar families: Super-Resolution, Digital, Derived, Classic, Mosaic Radar, Dual-Pol NEXRAD
+- Radar station codes / products: BR, BV, SW, SRV, ET, VIL, VILD, POSH, MEHS, NROT, ZDR, CC, PHI/PhiDP, KDP, HCA
+- Radar site metadata: VST, Prod, VCP, SMV, Tilt, Max/Az/Ran, plus historical radar archive playback
+- Satellite sector groups: Global, Continental, Regional, Sub-Regional, Localized, Mesoscale Fluster
+- ABI Bands (01–16)
+- RGB Color Products: "Natural" Color, NT Microphysics, Simple WV, "Natural" Color-Fire, Day Cloud Phase, Sandwich
+- GOES Derived: Cloud Top Height, Cloud Top Temperature, Cloud Top Phase, Aerosol - Dust, Aerosol - Smoke, CAPE, Land Surface Temperature, Rainfall Rate, Sea Surface Temperature, Total Precipitable Water, GLM Flashes
+- GOES-19 GLM-Calibrated Lightning Flash Density & HRRR/ECMWF Seamless Blending: 3 km HRRR McCaul et al. (2009) LTNG * 0.035 blended over 0.5° at domain boundaries and final 6h of HRRR runs into ECMWF IFS 0.25° quantile-mapped Romps et al. (2014) proxy (MUCAPE * precip rate), with grid-point vs. 50–110 km neighborhood skill guidance
+
+4.3.4 Cross Sections, 3D Volumetric, Profiles, Meteograms & Hovmöller:
+- A–B 2D cross sections & 3D volumetric scans (both model and radar)
+- Model Time-Height
+- NEXRAD VWP
+- Soundings / hodographs / DGZ diagnostics: Model, Meso analysis, RAOB, ACARS, NEXRAD VWP
+- Meteograms: Model, NDFD
+- Quick export / jump buttons: Copy image, Download image, Generate video, Share, Nearest NEXRAD, Nearest satellite, Forecast, AFD
+- 200 hPa & 850 hPa Zonal Wind Anomaly (kt)
+- 200 mb Velocity Potential Anomaly (10^-7 m^2 s^-1) & Irrotational Wind (maps & Hovmöller diagrams)
+- OLR Anomaly
+- Wave overlays: Kelvin, Rossby, MJO, MRG, TD, Low
+- SST / SST Anomaly (including 15-day running mean)

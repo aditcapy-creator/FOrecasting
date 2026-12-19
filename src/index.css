@@ -1,0 +1,306 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: #070b10;
+    color: #e2e8f0;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.bg-ops-grid {
+  background-color: #070b10;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Dark meteorological map & scrollbar styling */
+.leaflet-container {
+  background: #121518;
+  font-family: var(--font-sans);
+}
+
+.leaflet-container img.leaflet-tile,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container .leaflet-marker-pane img {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #0c1219 !important;
+  color: #f1f5f9 !important;
+  border: 1px solid #1f2c3d !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.78) !important;
+}
+
+.fot-cam-popup .leaflet-popup-content-wrapper {
+  border-radius: 12px !important;
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.fot-cam-popup .leaflet-popup-content {
+  margin: 0 !important;
+  width: 276px !important;
+}
+
+.fot-cam-popup .leaflet-popup-close-button {
+  color: #94a3b8 !important;
+  top: 8px !important;
+  right: 8px !important;
+  width: 22px !important;
+  height: 22px !important;
+  font-size: 16px !important;
+}
+
+.fot-cam-popup .leaflet-popup-close-button:hover {
+  color: #ffffff !important;
+}
+
+.fot-cam-badge {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background-color: #090e14;
+  border: 1.5px solid #38bdf8;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%237dd3fc' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.fot-cam-badge:hover {
+  transform: scale(1.18);
+  border-color: #ffb32c;
+}
+
+.fot-radar-tiles,
+.fot-radar-tiles img,
+.fot-radar-tiles canvas,
+.fot-polar-canvas {
+  image-rendering: -webkit-optimize-contrast;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.fot-ref-labels {
+  filter: brightness(1.26) contrast(1.4) drop-shadow(0 0 0.85px #111111) drop-shadow(0 0 0.85px #111111) drop-shadow(0 1px 1.6px rgba(0, 0, 0, 0.72));
+}
+
+.fot-dark-base img {
+  filter: grayscale(1) brightness(0.42) contrast(1.12);
+}
+
+.fot-dark-hillshade {
+  mix-blend-mode: soft-light;
+}
+
+.fot-dark-hillshade img {
+  filter: grayscale(1) brightness(0.72) contrast(1.25);
+}
+
+.fot-city-label-icon {
+  background: transparent;
+  border: 0;
+}
+
+.fot-city-label {
+  color: #f3f4f6;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
+  text-transform: uppercase;
+  -webkit-text-stroke: 2px #0a0c0e;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0 2px #0a0c0e,
+    1px 0 2px #0a0c0e,
+    -1px 0 2px #0a0c0e;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fot-ref-transport {
+  filter: drop-shadow(0 0 0.8px rgba(4, 7, 12, 0.85));
+}
+
+.fot-map-tick-halo {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow:
+    -1px -1px 0 #111111,
+    1px -1px 0 #111111,
+    -1px 1px 0 #111111,
+    1px 1px 0 #111111,
+    0 1px 2.5px rgba(0, 0, 0, 0.9);
+}
+
+.fot-map-has-colorbar .leaflet-top.leaflet-left {
+  top: 46px;
+}
+
+.fot-map-has-colorbar .leaflet-top.leaflet-right {
+  top: 46px;
+}
+
+.fot-radar-station {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(9, 14, 20, 0.92);
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.78);
+  transition: border-color 0.12s ease, transform 0.12s ease;
+}
+
+.fot-radar-station.is-eccc {
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #bae6fd;
+}
+
+.fot-radar-station.is-nexrad {
+  border-color: rgba(251, 146, 60, 0.55);
+  color: #fed7aa;
+}
+
+.fot-radar-station.is-active {
+  background: #2563eb;
+  border-color: #93c5fd;
+  color: #ffffff;
+}
+
+.fot-radar-station:hover {
+  border-color: #ffb32c;
+  transform: translateY(-1px);
+}
+
+.leaflet-control-attribution {
+  background: rgba(7, 11, 16, 0.85) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+}
+
+.leaflet-control-attribution a {
+  color: #ffb32c !important;
+}
+
+.leaflet-bar {
+  border: 1px solid #1f2c3d !important;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5) !important;
+  border-radius: 6px !important;
+  overflow: hidden;
+}
+
+.leaflet-bar a {
+  background-color: #0c1219 !important;
+  color: #e2e8f0 !important;
+  border-bottom: 1px solid #1f2c3d !important;
+  width: 28px !important;
+  height: 28px !important;
+  line-height: 28px !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: #15202e !important;
+  color: #ffb32c !important;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.fot-dual-range {
+  -webkit-appearance: none;
+  appearance: none;
+  margin: 0;
+  outline: none;
+}
+
+.fot-dual-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 6px;
+}
+
+.fot-dual-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffb32c;
+  border: 2px solid #070b10;
+  box-shadow: 0 0 0 1px rgba(255, 179, 44, 0.55), 0 1px 4px rgba(0, 0, 0, 0.8);
+  cursor: grab;
+  margin-top: -3.5px;
+}
+
+.fot-dual-range::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.1);
+}
+
+.fot-dual-range::-moz-range-track {
+  background: transparent;
+  height: 6px;
+}
+
+.fot-dual-range::-moz-range-thumb {
+  pointer-events: auto;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #ffb32c;
+  border: 2px solid #070b10;
+  box-shadow: 0 0 0 1px rgba(255, 179, 44, 0.55), 0 1px 4px rgba(0, 0, 0, 0.8);
+  cursor: grab;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070b10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1b2634;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2c3d52;
+}

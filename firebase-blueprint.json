@@ -1,0 +1,212 @@
+{
+  "entities": {
+    "ClientSite": {
+      "title": "ClientSite",
+      "description": "Commercial snow and ice client property in Southern Ontario / GTA with coordinates, threat level, field directive, and meteorological telemetry.",
+      "type": "object",
+      "properties": {
+        "siteName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "clientName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "municipality": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "postalCode": { "type": "string", "minLength": 3, "maxLength": 12, "pattern": "^[A-Za-z0-9\\s\\-]+$" },
+        "address": { "type": "string", "maxLength": 160 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "elevationM": { "type": "number" },
+        "threatLevel": { "type": "string", "enum": ["GREEN", "YELLOW", "RED"] },
+        "activeDirective": { "type": "string", "maxLength": 500 },
+        "surfaceType": { "type": "string", "maxLength": 60 },
+        "slrBaseline": { "type": "number" },
+        "tempC": { "type": "number" },
+        "dewPointC": { "type": "number" },
+        "windKmh": { "type": "number" },
+        "windGustKmh": { "type": "number" },
+        "precipType": { "type": "string", "maxLength": 40 },
+        "precipRateMmHr": { "type": "number" },
+        "snowAccum24hCm": { "type": "number" },
+        "iceAccum24hMm": { "type": "number" },
+        "hourlyForecast": { "type": "array" },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "siteName",
+        "clientName",
+        "municipality",
+        "postalCode",
+        "lat",
+        "lng",
+        "threatLevel",
+        "activeDirective",
+        "slrBaseline",
+        "tempC",
+        "dewPointC",
+        "windKmh",
+        "windGustKmh",
+        "precipType",
+        "precipRateMmHr",
+        "snowAccum24hCm",
+        "iceAccum24hMm",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteLog": {
+      "title": "SiteLog",
+      "description": "Immutable operational directive and compliance log entry for a commercial client site.",
+      "type": "object",
+      "properties": {
+        "siteId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "threatLevel": { "type": "string", "enum": ["GREEN", "YELLOW", "RED"] },
+        "directiveText": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "complianceNote": { "type": "string", "maxLength": 400 },
+        "operatorName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["siteId", "action", "threatLevel", "directiveText", "operatorName", "createdBy", "createdAt"]
+    },
+    "StormWatch": {
+      "title": "StormWatch",
+      "description": "Long-range Storm to Watch tracker item for Southern Ontario / GTA winter operations.",
+      "type": "object",
+      "properties": {
+        "stormName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "stormCode": { "type": "string", "minLength": 2, "maxLength": 24 },
+        "dateWindow": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "peakImpactTime": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "expectedTrack": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "affectedRegions": { "type": "string", "minLength": 2, "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Monitoring", "Watch", "Advisory", "Active", "Archived"] },
+        "threatLevel": { "type": "string", "enum": ["GREEN", "YELLOW", "RED"] },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "stormName",
+        "stormCode",
+        "dateWindow",
+        "peakImpactTime",
+        "confidence",
+        "expectedTrack",
+        "affectedRegions",
+        "status",
+        "threatLevel",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TeleconnectionItem": {
+      "title": "TeleconnectionItem",
+      "description": "Teleconnection index (AO, EPO, WPO, NAO, PNA, EAMT) status, phase assignment, confidence, and Ontario impact commentary.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "enum": ["AO", "EPO", "WPO", "NAO", "PNA", "EAMT"] },
+        "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "observedValue": { "type": "number" },
+        "observedStatus": { "type": "string", "maxLength": 80 },
+        "phase": {
+          "type": "string",
+          "enum": [
+            "Strongly Negative",
+            "Negative",
+            "Slightly Negative",
+            "Neutral",
+            "Slightly Positive",
+            "Positive",
+            "Strongly Positive"
+          ]
+        },
+        "confidence": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "impactNote": { "type": "string", "maxLength": 600 },
+        "customCommentary": { "type": "string", "maxLength": 600 },
+        "isManualOverride": { "type": "boolean" },
+        "feedSource": { "type": "string", "maxLength": 120 },
+        "lastSyncedAt": { "type": "string", "maxLength": 60 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code",
+        "name",
+        "observedValue",
+        "observedStatus",
+        "phase",
+        "confidence",
+        "impactNote",
+        "isManualOverride",
+        "feedSource",
+        "lastSyncedAt",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "OutlookState": {
+      "title": "OutlookState",
+      "description": "Singleton operational state for Polar Vortex (10 hPa zonal wind series), MJO, and feed synchronization notes.",
+      "type": "object",
+      "properties": {
+        "pvState": { "type": "string", "enum": ["Normal", "Stretched", "Displaced", "Split", "SSW Watch"] },
+        "pvCouplingNote": { "type": "string", "maxLength": 600 },
+        "pvIsManualOverride": { "type": "boolean" },
+        "pvLastSyncedAt": { "type": "string", "maxLength": 60 },
+        "pvZonalWindSeries": { "type": "array" },
+        "mjoPhase": { "type": "number" },
+        "mjoAmplitude": { "type": "number" },
+        "mjoTrajectory": { "type": "string", "maxLength": 240 },
+        "mjoPatternNote": { "type": "string", "maxLength": 600 },
+        "mjoIsManualOverride": { "type": "boolean" },
+        "mjoLastSyncedAt": { "type": "string", "maxLength": 60 },
+        "feedNotes": { "type": "string", "maxLength": 1200 },
+        "lastGlobalSyncAt": { "type": "string", "maxLength": 60 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pvState",
+        "pvCouplingNote",
+        "pvIsManualOverride",
+        "pvLastSyncedAt",
+        "pvZonalWindSeries",
+        "mjoPhase",
+        "mjoAmplitude",
+        "mjoTrajectory",
+        "mjoPatternNote",
+        "mjoIsManualOverride",
+        "mjoLastSyncedAt",
+        "feedNotes",
+        "lastGlobalSyncAt",
+        "updatedBy",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/sites/{siteId}": {
+      "schema": { "$ref": "#/entities/ClientSite" },
+      "description": "Commercial client sites across Southern Ontario and the GTA."
+    },
+    "/sites/{siteId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/SiteLog" },
+      "description": "Operational directive and compliance log history for a site."
+    },
+    "/storms/{stormId}": {
+      "schema": { "$ref": "#/entities/StormWatch" },
+      "description": "Upcoming Storms to Watch tracker entries."
+    },
+    "/teleconnections/{code}": {
+      "schema": { "$ref": "#/entities/TeleconnectionItem" },
+      "description": "Teleconnection status, phase, confidence, and Ontario impact notes."
+    },
+    "/outlookState/{stateId}": {
+      "schema": { "$ref": "#/entities/OutlookState" },
+      "description": "Polar Vortex, MJO, and feed synchronization operational state."
+    }
+  }
+}
